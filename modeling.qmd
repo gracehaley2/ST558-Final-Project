@@ -1,0 +1,134 @@
+---
+title: "Melbourne Housing Price Prediction"
+author: "Grace Haley"
+format: html
+editor: visual
+---
+
+## Introduction
+
+The data used in this project is the Melbourne housing data set used in Project 2. The original data set contains. 18,396 observations and 22 variables that provide information on properties sold in Melbourne, Australia. The variables include property prices, locations, sizes, and other characteristics. The goal of this project is to create a model that can predict property prices using three selected predictors: number of rooms, property type, and distance from the city center. The response variable, price, is numerical, so it will be a regression problem. A regression tree and a random forest model will be fitted and then compared to determine which model is better at predicting the property prices. The model that is the better predictor will be fit to the entire cleaned data set and made available though an interactive API.
+
+```{r}
+library(tidyverse)
+library(tidymodels)
+
+melb_data <- read_csv("melb_data.csv")
+
+glimpse(melb_data)
+```
+
+## Data Preprocessing
+
+Only the variables needed for modeling were selected. Property type was converted to a factor since the rest of the variables are numerical, and observations with missing values were removed. After preprocessing, 18,395 observations remained in the data set.
+
+```{r}
+housing <- melb_data |>
+  select(Price, Rooms, Type, Distance) |>
+  mutate(Type = as.factor(Type)) |>
+  drop_na()
+
+glimpse(housing)
+```
+
+## Training and Testing Sets
+
+Before we fit the models, the cleaned data set will be randomly divided into a training set and testing set. The training set will contain 70% of the observations and will be used to fit the models and choose tuning parameters. The testing set will contain 30% of the observations and will be used to test the predictive performance of the models.
+
+```{r}
+# Set seed for reproducibility
+set.seed(123)
+
+# Split the data
+housing_split <- initial_split(housing, prop = 0.70)
+
+housing_train <- training(housing_split)
+housing_test <- testing(housing_split)
+
+# Check the number of observations
+nrow(housing_train)
+nrow(housing_test)
+```
+
+## Model Evaluation Metric
+
+Root Mean Square Error (RMSE) will be used as the evaluation metric for the regression tree and random forest models. The metric was selected because the response variable is numerical and because RMSE finds the difference between each observed value and its corresponding predicted value:
+
+$$
+RMSE = \sqrt{\frac{1}{n}\sum_{i=1}^{n}(y_i-\hat{y}_i)^2}
+$$
+
+In this equation, $y_i$ represents the actual property price, $\hat{y}_i$ represents the predicted property price, and $n$ is the number of observations being evaluated. Another advantage of using RMSE is that larger prediction errors will be penalized more heavily because the equation squares the differences. A lower RMSE indicates better predictive performance, and we will be using the metric during cross-validation to find the best tuning parameter for each model and also to determine which model is the better predictor for this data.
+
+## Cross-Validation
+
+Five-fold cross-validation is performed on the training data to select the best tuning parameter values for each model based on the lowest average RMSE.
+
+```{r}
+# Set seed for reproducibility
+set.seed(123)
+
+# Create five folds from the training data
+housing_folds <- vfold_cv(housing_train, v = 5)
+
+housing_folds
+```
+
+## Regression Tree
+
+A regression tree is a supervised learning method used to predict a numerical response variable. It works by repeatedly dividing observations into smaller groups based on the values of the predictor variables. At each split, the model tries to separate observations into groups that have more similar response values by minimizing the residual sum of squares (RSS). The tree is made up of the root node, internal nodes, branches, and terminal nodes. The root node is the entire data set used to fit the tree, the internal nodes represent decisions based on predictor values, and the terminal nodes represent the final groups of observations. The predicted response for a new observation is determined by the mean response value of the training observations within the corresponding terminal node. Regression trees are easy to interpret, but they can result in overfitting, which tuning parameters help control.
+
+```{r}
+# Create the recipe
+housing_rec <- recipe(Price ~ Rooms + Type + Distance,
+                      data = housing_train)
+
+# Define the regression tree model
+tree_mod <- decision_tree(tree_depth = tune()) |>
+  set_engine("rpart") |>
+  set_mode("regression")
+
+# Create the workflow
+tree_wf <- workflow() |>
+  add_recipe(housing_rec) |>
+  add_model(tree_mod)
+
+tree_wf
+```
+
+```{r}
+# Create a grid of tree depths
+tree_grid <- grid_regular(
+  tree_depth(range = c(1, 10)),
+  levels = 10
+)
+
+# Tune the regression tree
+set.seed(123)
+
+tree_results <- tune_grid(
+  tree_wf,
+  resamples = housing_folds,
+  grid = tree_grid,
+  metrics = metric_set(rmse)
+)
+
+# View the results
+collect_metrics(tree_results)
+```
+
+```{r}
+# Select the best tree depth
+tree_best <- select_best(tree_results, metric = "rmse")
+
+tree_best
+```
+
+The cross-validation results show that the average RMSE decreases as the maximum tree depth increases from 1 to 4. The lowest average of RMSE (\$490,325.90) is achieved at tree depths ranging from 4 to 10. So a maximum depth of 4 is preferable because it places a tighter limit on the model complexity.
+
+```{r}
+# Finalize the regression tree workflow
+tree_final <- finalize_workflow(tree_wf, tree_best)
+
+tree_final
+```
