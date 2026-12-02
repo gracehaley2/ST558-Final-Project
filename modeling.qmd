@@ -132,3 +132,56 @@ tree_final <- finalize_workflow(tree_wf, tree_best)
 
 tree_final
 ```
+
+## Random Forest
+
+A random forest is an ensemble learning method that combines multiple decision trees to make predictions. Each tree is fitted using a bootstrap sample of the training data, so the observations are randomly selected with replacement. Random forests build on the idea of bagging by only considering a random subset of predictors at each split, which prevents strong predictors from consistently being selected at each split. The number of predictors considered at each split is controlled by the parameter `mtry`. The final prediction from the random forest in this project is calculated by averaging the predicted property prices from all of the individual regression trees. Using a random forest over a single regression tree can reduce variance and improve predictive performance on new observations, but random forests are less interpretable.
+
+```{r}
+# Define the random forest model
+rf_mod <- rand_forest(mtry = tune()) |>
+  set_engine("ranger") |>
+  set_mode("regression")
+
+# Create the workflow
+rf_wf <- workflow() |>
+  add_recipe(housing_rec) |>
+  add_model(rf_mod)
+
+rf_wf
+```
+
+```{r}
+# Create a grid of mtry values
+rf_grid <- grid_regular(
+  mtry(range = c(1, 3)),
+  levels = 3
+)
+
+# Tune the random forest
+set.seed(123)
+
+rf_results <- tune_grid(
+  rf_wf,
+  resamples = housing_folds,
+  grid = rf_grid,
+  metrics = metric_set(rmse)
+)
+
+# View the results
+collect_metrics(rf_results)
+```
+
+```{r}
+# Select the best mtry value
+rf_best <- select_best(rf_results, metric = "rmse")
+
+rf_best
+
+# Finalize the random forest workflow
+rf_final <- finalize_workflow(rf_wf, rf_best)
+
+rf_final
+```
+
+The cross-validation results show that the average RMSE decreases as `mtry`increases from 1 to 3. The lowest average of RMSE was obtained when `mtry` was 3 (meaning all three predictors were considered at each split), so the value was selected for the final random forest model.
