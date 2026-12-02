@@ -7,7 +7,7 @@ editor: visual
 
 ## Introduction
 
-The data used in this project is the Melbourne housing data set used in Project 2. The original data set contains. 18,396 observations and 22 variables that provide information on properties sold in Melbourne, Australia. The variables include property prices, locations, sizes, and other characteristics. The goal of this project is to create a model that can predict property prices using three selected predictors: number of rooms, property type, and distance from the city center. The response variable, price, is numerical, so it will be a regression problem. A regression tree and a random forest model will be fitted and then compared to determine which model is better at predicting the property prices. The model that is the better predictor will be fit to the entire cleaned data set and made available though an interactive API.
+The data used in this project is the Melbourne housing data set used in Project 2. The original data set contains 18,396 observations and 22 variables that provide information on properties sold in Melbourne, Australia. The variables include characteristics such as property prices, locations, and sizes. The goal of this project is to create a model that can predict property prices using three selected predictors: number of rooms, property type, and distance from the city center. The response variable, price, is numerical, so it will be a regression problem. A regression tree and a random forest model will be fitted and then compared to determine which model is better at predicting the property prices. The model that is the better predictor will be fit to the entire cleaned data set and made available though an interactive API.
 
 ```{r}
 library(tidyverse)
@@ -185,3 +185,25 @@ rf_final
 ```
 
 The cross-validation results show that the average RMSE decreases as `mtry`increases from 1 to 3. The lowest average of RMSE was obtained when `mtry` was 3 (meaning all three predictors were considered at each split), so the value was selected for the final random forest model.
+
+## Final Model Selection
+
+After selecting the tuning parameters for each model, both models are fitted to the entire training data set and then evaluated on the testing data set.
+
+```{r}
+# Evaluate the regression tree
+tree_final_fit <- tree_final |>
+  last_fit(housing_split, metrics = metric_set(rmse))
+
+tree_final_fit |> collect_metrics()
+
+# Evaluate the random forest
+set.seed(123)
+
+rf_final_fit <- rf_final |>
+  last_fit(housing_split, metrics = metric_set(rmse))
+
+rf_final_fit |> collect_metrics()
+```
+
+The random forest model produced a test set RMSE of \$442,965.10, while the regression tree produced a test set RMSE of \$526,625.90. There is an approximate 15.89% reduction in RMSE when using the random forest over the regression tree. These results are consistent with the cross-validation results, where the random forest produced a lower average RMSE as well. The RMSE from the random forest model is still relatively large, indicating that including more predictors could potentially improve predictions.
