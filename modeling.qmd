@@ -207,3 +207,16 @@ rf_final_fit |> collect_metrics()
 ```
 
 The random forest model produced a test set RMSE of \$442,965.10, while the regression tree produced a test set RMSE of \$526,625.90. There is an approximate 15.89% reduction in RMSE when using the random forest over the regression tree. These results are consistent with the cross-validation results, where the random forest produced a lower average RMSE as well. The RMSE from the random forest model is still relatively large, indicating that including more predictors could potentially improve predictions.
+
+## Final Model Fit
+
+The random forest model is now fitted to the entire cleaned data set so we can use it in our API.
+
+```{r}
+set.seed(123)
+
+housing_final_fit <- rf_final |>
+  fit(housing)
+
+housing_final_fit
+```
