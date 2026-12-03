@@ -1,0 +1,17 @@
+project:
+  type: website
+  output-dir: docs
+
+website:
+  title: "Melbourne Housing Price Prediction"
+  navbar:
+    left:
+      - href: index.qmd
+        text: Home
+      - href: modeling.qmd
+        text: Modeling
+
+format:
+  html:
+    theme: cosmo
+    toc: true

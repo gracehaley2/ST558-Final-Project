@@ -1,0 +1,18 @@
+---
+title: "Melbourne Housing Price Prediction"
+author: "Grace Haley"
+---
+
+## Project Overview
+
+This project explores housing prices in Melbourne, Australia, and uses machine learning models to predict property prices based on the number of rooms, property type, and distance from the city center.
+
+## Modeling
+
+Two models were explored for this project: a regression tree and a random forest. The models were compared using RMSE, and the better-performing model was selected and fitted to the full dataset.
+
+See the [Modeling](modeling.qmd) page for the full analysis.
+
+## Prediction API
+
+A Plumber API was created to provide housing price predictions using the final random forest model. The API was also packaged into a Docker image so it can be run in a separate environment.

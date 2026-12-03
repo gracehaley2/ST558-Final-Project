@@ -3,3 +3,6 @@
 .RData
 .Ruserdata
 housing-api.tar
+
+/.quarto/
+**/*.quarto_ipynb
