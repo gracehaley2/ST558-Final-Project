@@ -31,6 +31,65 @@ housing <- melb_data |>
 glimpse(housing)
 ```
 
+## Exploratory Data Analysis
+
+Before fitting the models, I wanted to explore the distribution of housing prices and the relationships between price and the three predictors.
+
+```{r}
+housing |>
+  select(Price, Rooms, Distance) |>
+  summary()
+```
+
+```{r}
+housing |>
+  count(Type)
+```
+
+The average housing price is \$1,056,716, while the median is \$880,000, indicating that the distribution of prices is right-skewed. Most properties have two or three rooms, and the average distance from city center is 10.29 km. Houses are the most common property type, followed by units, then townhouses.
+
+```{r}
+ggplot(housing, aes(x = Price)) +
+  geom_histogram(bins = 30, fill = "steelblue", color = "white") +
+  labs(title = "Distribution of Housing Prices",
+       x = "Price ($)",
+       y = "Count")
+```
+
+The histogram confirms that the distribution of housing prices is right-skewed with most properties priced under \$2 million. There are some properties with much higher prices, which explains why the mean is greater than the median.
+
+```{r}
+ggplot(housing, aes(x = factor(Rooms), y = Price)) +
+  geom_boxplot(fill = "steelblue") +
+  labs(title = "Housing Price by Number of Rooms",
+       x = "Number of Rooms",
+       y = "Price ($)")
+```
+
+From these box plots, we can see that properties with more rooms generally have higher median prices, but there is a lot of variation within each group. There are also several higher priced outliers. Properties with nine or more rooms have fewer observations, making those groups harder to compare.
+
+```{r}
+ggplot(housing, aes(x = Type, y = Price)) +
+  geom_boxplot(fill = "steelblue") +
+  labs(title = "Housing Price by Property Type",
+       x = "Property Type",
+       y = "Price ($)")
+```
+
+Houses tend to have higher prices than townhouses and units, as well as a wider range of prices and more extreme high-priced outliers. Units have the lowest median price and smallest spread in prices.
+
+```{r}
+ggplot(housing, aes(x = Distance, y = Price)) +
+  geom_point(alpha = 0.3, color = "steelblue") +
+  labs(title = "Housing Price by Distance from City Center",
+       x = "Distance (km)",
+       y = "Price ($)")
+```
+
+This graph shows that properties closer to the city center tend to have higher prices and more variation in prices. As distance from the city center increases, housing prices tend to decrease.
+
+Overall, all three predictors appear to have a relationship with house price. The relationships are not necessarily linear, which makes the tree-based models a good choice for predicting housing prices.
+
 ## Training and Testing Sets
 
 Before we fit the models, the cleaned data set will be randomly divided into a training set and testing set. The training set will contain 70% of the observations and will be used to fit the models and choose tuning parameters. The testing set will contain 30% of the observations and will be used to test the predictive performance of the models.
