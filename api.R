@@ -47,6 +47,11 @@ function(Rooms = mean(housing$Rooms),
   
   predict(housing_final_fit, new_data = new_data)
 }
+# Example API calls:
+# http://localhost:8000/pred
+# http://localhost:8000/pred?Rooms=3&Type=h&Distance=5
+# http://localhost:8000/pred?Rooms=2&Type=u&Distance=10
+
 #* Provide project information
 #* @get /info
 function() {
